@@ -47,6 +47,21 @@ function Shell() {
               </div>
             )}
             <TaskList />
+
+            <footer className="credit">
+              <span className="credit-by">
+                Crafted by <span className="credit-name">SIAM</span>
+              </span>
+              <a
+                className="credit-social"
+                href="https://www.facebook.com/siam56691"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="SIAM on Facebook"
+              >
+                <Icon name="facebook" size={15} />
+              </a>
+            </footer>
           </main>
         </div>
 

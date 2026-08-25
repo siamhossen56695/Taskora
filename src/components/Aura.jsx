@@ -1,58 +1,42 @@
 import { useEffect, useRef } from 'react'
 
 /**
- * Taskora's aura — a soft pool of light that follows the pointer.
+ * Taskora's aura — a single soft pool of light that follows the pointer.
  *
- * Two layers chase the cursor at different rates, so the wide halo trails the bright
- * core and the light reads as having weight rather than being stuck to the mouse.
- *
- * Deliberately runs outside React: no state, no re-renders. The loop only writes two
- * custom properties that feed a `transform`, so the compositor can move the layers
- * without repainting, and it parks itself once the light has caught up.
+ * Deliberately minimal: one small, gentle layer. It runs outside React (no state,
+ * no re-renders) — a rAF loop eases the light toward the cursor by writing --x/--y,
+ * which feed a `transform`, so the compositor moves it with no layout or repaint.
+ * The loop parks itself once the light has settled.
  */
 export default function Aura() {
   const wrapRef = useRef(null)
   const coreRef = useRef(null)
-  const haloRef = useRef(null)
 
   useEffect(() => {
-    // A pointer that can hover is required — on touch the light would stick where
-    // the last tap landed. Reduced-motion users get the static canvas instead.
+    // Hover-capable pointer only — on touch the light would stick where the last
+    // tap landed. Reduced-motion users get the static canvas instead.
     const fine = window.matchMedia('(pointer: fine)')
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
     if (!fine.matches || calm.matches) return
 
     const wrap = wrapRef.current
     const core = coreRef.current
-    const halo = haloRef.current
-    if (!wrap || !core || !halo) return
+    if (!wrap || !core) return
 
     // Start centred so the first move eases outward instead of flying in from 0,0.
     let tx = window.innerWidth / 2
     let ty = window.innerHeight / 2
     let cx = tx
     let cy = ty
-    let hx = tx
-    let hy = ty
     let raf = 0
-
-    const CORE_EASE = 0.2
-    const HALO_EASE = 0.075
+    const EASE = 0.14
 
     const tick = () => {
-      cx += (tx - cx) * CORE_EASE
-      cy += (ty - cy) * CORE_EASE
-      hx += (tx - hx) * HALO_EASE
-      hy += (ty - hy) * HALO_EASE
-
+      cx += (tx - cx) * EASE
+      cy += (ty - cy) * EASE
       core.style.setProperty('--x', `${cx.toFixed(1)}px`)
       core.style.setProperty('--y', `${cy.toFixed(1)}px`)
-      halo.style.setProperty('--x', `${hx.toFixed(1)}px`)
-      halo.style.setProperty('--y', `${hy.toFixed(1)}px`)
-
-      // Keep going only while a layer is still catching up.
-      const drift =
-        Math.abs(tx - cx) + Math.abs(ty - cy) + Math.abs(tx - hx) + Math.abs(ty - hy)
+      const drift = Math.abs(tx - cx) + Math.abs(ty - cy)
       raf = drift > 0.4 ? requestAnimationFrame(tick) : 0
     }
 
@@ -83,7 +67,6 @@ export default function Aura() {
 
   return (
     <div className="aura" ref={wrapRef} aria-hidden="true">
-      <span className="aura-halo" ref={haloRef} />
       <span className="aura-core" ref={coreRef} />
     </div>
   )
